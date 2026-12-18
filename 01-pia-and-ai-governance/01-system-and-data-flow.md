@@ -22,6 +22,7 @@ flowchart LR
     E -->|Auto-Approve / Auto-Deny| F[Applicant Decision Notice]
     E -->|Borderline / Flagged| G[Human Underwriter Queue]
     G --> F
+```
 ## 4. Model Governance & Cross-Border Posture
 * **Hosting & Residency:** Core database hosted in Canada (`ca-central-1`); AI scoring engine processes payloads in the US via TLS 1.3 encrypted transit.
 * **No Secondary Training:** By contract, MapleServe customer data is processed strictly for inference and **is prohibited** from being used to retrain or fine-tune the vendor’s global models.
