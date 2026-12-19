@@ -1,0 +1,2 @@
+Incident_ID,Linked_ROPA_ID,Vendor_Name,Date_Detected_UTC,Date_Determined_UTC,Retention_Until_UTC,Province_Scope,Summary_Sanitized,Data_Categories,Est_Records,RROSH_Or_Serious_Injury,OPC_Notified,CAI_Notified,Individuals_Notified,Evidence_Ref,Status
+BR-2026-001,ROPA-03,CreditServ AI Scoring API,2026-05-10,2026-05-12,2028-05-12,"QC, ON","Example: Transient API logging misconfiguration; purged within 2h; no exfiltration confirmed","Pseudonymized score IDs, IP",0,"No (documented rationale)",No,No,No,"SOC-TICKET-441",Closed
