@@ -54,4 +54,115 @@
       </div>
 
       <label class="field" for="featureName">Feature / Initiative Name</label>
-      <input type
+      <input type="text" id="featureName" placeholder="e.g., AI-Assisted Credit & Onboarding Flow (v1)" value="AI-Assisted Credit & Onboarding Flow (v1)" />
+
+      <label class="field">Select all that apply:</label>
+      <label class="check-row"><input type="checkbox" id="quebec" checked /> <span><strong>Includes Quebec residents</strong> (or transfers data outside Quebec)</span></label>
+      <label class="check-row"><input type="checkbox" id="profiling" checked /> <span><strong>Profiling / Tracking</strong> — uses technology to identify, locate, or profile users</span></label>
+      <label class="check-row"><input type="checkbox" id="adm" checked /> <span><strong>Automated Decision-Making (ADM)</strong> — AI/algorithm contributes to a credit or significant decision</span></label>
+      <label class="check-row"><input type="checkbox" id="sensitive" checked /> <span><strong>Sensitive Data</strong> — financial, KYC, or identity verification inputs</span></label>
+      <label class="check-row"><input type="checkbox" id="vendorAi" /> <span><strong>Vendor AI Model Training</strong> — third-party vendor wants to train models on customer data</span></label>
+      <label class="check-row"><input type="checkbox" id="telemetry" checked /> <span><strong>Optional Behavioral Telemetry</strong> — keystroke cadence / scroll data for "future tuning"</span></label>
+      <label class="check-row"><input type="checkbox" id="noFrench" /> <span><strong>Missing French Notice Parity</strong> — English-only UI/privacy notice at launch</span></label>
+
+      <button class="btn" onclick="runTriage()">Generate Triage Output</button>
+    </div>
+
+    <div id="results" class="card hidden">
+      <h2 style="margin-top:0;">Triage Result</h2>
+      <div id="badges"></div>
+      <div id="details"></div>
+      <h3>Sprint-Ready Markdown Ticket</h3>
+      <pre id="markdownOut"></pre>
+      <button class="btn" onclick="copyMarkdown()">Copy Markdown</button>
+      <button class="btn btn-secondary" onclick="window.print()">Print / Save PDF</button>
+      <p style="font-size:0.82rem; color:var(--muted); margin-top:16px; padding-top:12px; border-top:1px solid #e2e8f0;">
+        <strong>Note:</strong> This triage does not replace a full legal or PIA review where triggers apply, and product teams must confirm geographic scoping before excluding provincial laws (e.g., Quebec Law 25, AB/BC PIPA).
+      </p>
+    </div>
+  </div>
+
+  <script>
+    function runTriage() {
+      const feature = document.getElementById("featureName").value.trim() || "Untitled Feature";
+      const qc = document.getElementById("quebec").checked;
+      const profiling = document.getElementById("profiling").checked;
+      const adm = document.getElementById("adm").checked;
+      const sensitive = document.getElementById("sensitive").checked;
+      const vendorAi = document.getElementById("vendorAi").checked;
+      const telemetry = document.getElementById("telemetry").checked;
+      const noFrench = document.getElementById("noFrench").checked;
+
+      const blockers = [];
+      const tradeoffs = [];
+      const artifacts = ["RoPA update (data flows & retention triggers)"];
+
+      // Core Canadian baseline
+      const statutes = ["PIPEDA (Federal — RROSH, 'as soon as feasible' notice, 24-mo breach log, 30-day DSAR)"];
+
+      if (qc) {
+        statutes.push("Quebec Law 25 (c. P-39.1 — cross-border PIA, 5-yr incident register, 'promptly' notice, 30-day DSAR)");
+        artifacts.push("Cross-border PIA prior to transfer outside Quebec");
+        if (noFrench) {
+          blockers.push("French-language notice parity missing for Quebec launch (Hard Statutory Blocker).");
+        }
+      }
+      if (profiling) {
+        artifacts.push("UI default-off verification for tracking/profiling (Law 25 s. 8.1)");
+      }
+      if (adm) {
+        artifacts.push("ADM transparency notice + human-in-the-loop escalation SOP");
+      }
+      if (sensitive) {
+        artifacts.push("Express, affirmative consent UX sign-off (no pre-checked boxes)");
+      }
+      if (vendorAi) {
+        blockers.push("Vendor contract permits foundation AI training on customer KYC/financial data (Hard Statutory Blocker — disable via DPA redline).");
+      }
+      if (telemetry) {
+        tradeoffs.push("Optional behavioral telemetry proposed without v1 dependency — recommend Phased Launch (defer to Phase 2 per ADR-001).");
+      }
+
+      // Badges
+      let badgeHtml = "";
+      if (blockers.length > 0) badgeHtml += `<span class="badge badge-blocker">${blockers.length} Hard Blocker(s)</span>`;
+      if (tradeoffs.length > 0) badgeHtml += `<span class="badge badge-tradeoff">${tradeoffs.length} Operational Trade-Off(s)</span>`;
+      if (blockers.length === 0 && tradeoffs.length === 0) badgeHtml += `<span class="badge badge-ok">Clear to Proceed with Standard Artifacts</span>`;
+      document.getElementById("badges").innerHTML = badgeHtml;
+
+      // HTML Summary
+      let html = `<h3>Triggered Statutes</h3><ul>${statutes.map(s => `<li>${s}</li>`).join("")}</ul>`;
+      html += `<h3>Required Artifacts</h3><ul>${artifacts.map(a => `<li>${a}</li>`).join("")}</ul>`;
+      if (blockers.length) {
+        html += `<h3 style="color:var(--danger);">Hard Statutory Blockers</h3><ul>${blockers.map(b => `<li>${b}</li>`).join("")}</ul>`;
+      }
+      if (tradeoffs.length) {
+        html += `<h3 style="color:var(--warn);">Operational Trade-Offs</h3><ul>${tradeoffs.map(t => `<li>${t}</li>`).join("")}</ul>`;
+      }
+      document.getElementById("details").innerHTML = html;
+
+      // Markdown Output
+      const md = [
+        `### Privacy Triage Ticket: ${feature}`,
+        `**Entity:** Arewa Financial | **Date:** ${new Date().toISOString().slice(0,10)} | **Status:** ${blockers.length ? "Blocked pending fixes" : "Approved with conditions"}`,
+        ``,
+        `**Triggered Statutes:**`,
+        ...statutes.map(s => `- ${s}`),
+        ``,
+        `**Required Artifacts:**`,
+        ...artifacts.map(a => `- [ ] ${a}`),
+        ...(blockers.length ? [``, `**Hard Statutory Blockers:**`, ...blockers.map(b => `- [ ] **BLOCKER:** ${b}`)] : []),
+        ...(tradeoffs.length ? [``, `**Operational Trade-Offs:**`, ...tradeoffs.map(t => `- [ ] **TRADE-OFF:** ${t}`)] : []),
+      ].join("\n");
+
+      document.getElementById("markdownOut").textContent = md;
+      document.getElementById("results").classList.remove("hidden");
+    }
+
+    function copyMarkdown() {
+      const text = document.getElementById("markdownOut").textContent;
+      navigator.clipboard.writeText(text).then(() => alert("Markdown ticket copied to clipboard!"));
+    }
+  </script>
+</body>
+</html>
